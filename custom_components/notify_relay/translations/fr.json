@@ -1,0 +1,44 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Nouveau relais",
+        "description": "Le relais apparaît comme un téléphone de l'application mobile. Chaque notification qu'il reçoit est transmise aux téléphones de sortie, après ses règles.",
+        "data": {
+          "name": "Nom du téléphone",
+          "targets": "Téléphones de sortie",
+          "quiet": "Condition de silence"
+        },
+        "data_description": {
+          "name": "Le nom que les intégrations affichent quand elles proposent un téléphone. Son action est notify.mobile_app_<nom>.",
+          "targets": "Les vrais téléphones qui reçoivent les notifications.",
+          "quiet": "Modèle. Tant qu'il vaut vrai, les notifications arrivent sans son (passives sur iOS, alertes critiques comprises). Vide : jamais."
+        }
+      }
+    },
+    "error": {
+      "name_exists": "Un téléphone de l'application mobile porte déjà ce nom.",
+      "no_target": "Choisissez au moins un téléphone de sortie.",
+      "self_target": "Le relais ne peut pas se transmettre à lui-même."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Règles du relais",
+        "data": {
+          "targets": "Téléphones de sortie",
+          "quiet": "Condition de silence"
+        },
+        "data_description": {
+          "targets": "Les vrais téléphones qui reçoivent les notifications.",
+          "quiet": "Modèle. Tant qu'il vaut vrai, les notifications arrivent sans son (passives sur iOS, alertes critiques comprises). Vide : jamais."
+        }
+      }
+    },
+    "error": {
+      "no_target": "Choisissez au moins un téléphone de sortie.",
+      "self_target": "Le relais ne peut pas se transmettre à lui-même."
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "New relay",
+        "description": "The relay appears as a phone of the mobile app. Every notification sent to it is forwarded to the output phones, after its rules.",
+        "data": {
+          "name": "Phone name",
+          "targets": "Output phones",
+          "quiet": "Quiet condition"
+        },
+        "data_description": {
+          "name": "The name integrations show when they offer a phone. Its notify action is notify.mobile_app_<name>.",
+          "targets": "Real phones that receive the notifications.",
+          "quiet": "Template. While it renders true, notifications arrive without sound (passive on iOS, critical alerts included). Empty: never."
+        }
+      }
+    },
+    "error": {
+      "name_exists": "A phone of the mobile app already has this name.",
+      "no_target": "Choose at least one output phone.",
+      "self_target": "The relay cannot forward to itself."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Relay rules",
+        "data": {
+          "targets": "Output phones",
+          "quiet": "Quiet condition"
+        },
+        "data_description": {
+          "targets": "Real phones that receive the notifications.",
+          "quiet": "Template. While it renders true, notifications arrive without sound (passive on iOS, critical alerts included). Empty: never."
+        }
+      }
+    },
+    "error": {
+      "no_target": "Choose at least one output phone.",
+      "self_target": "The relay cannot forward to itself."
+    }
+  }
+}
