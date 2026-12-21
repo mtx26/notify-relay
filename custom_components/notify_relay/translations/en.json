@@ -10,7 +10,7 @@
           "quiet": "Quiet condition"
         },
         "data_description": {
-          "name": "The name integrations show when they offer a phone. Its notify action is notify.mobile_app_<name>.",
+          "name": "The name integrations show when they offer a phone. Its notify action is notify.mobile_app_ followed by the name.",
           "targets": "Real phones that receive the notifications.",
           "quiet": "Template. While it renders true, notifications arrive without sound (passive on iOS, critical alerts included). Empty: never."
         }

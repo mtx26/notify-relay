@@ -10,7 +10,7 @@
           "quiet": "Condition de silence"
         },
         "data_description": {
-          "name": "Le nom que les intégrations affichent quand elles proposent un téléphone. Son action est notify.mobile_app_<nom>.",
+          "name": "Le nom que les intégrations affichent quand elles proposent un téléphone. Son action est notify.mobile_app_ suivi du nom.",
           "targets": "Les vrais téléphones qui reçoivent les notifications.",
           "quiet": "Modèle. Tant qu'il vaut vrai, les notifications arrivent sans son (passives sur iOS, alertes critiques comprises). Vide : jamais."
         }
