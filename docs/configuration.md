@@ -7,7 +7,7 @@ Each relay is one entry of the integration: add the integration again for anothe
 | Setting | When | Meaning |
 |---|---|---|
 | Phone name | Creation only | The name of the relay's phone. Its notify action is `notify.mobile_app_<name>`, as for a real phone. It must differ from every other phone's name. |
-| Output phones | Creation, options | Mobile app phones that receive the relay's notifications. At least one; never the relay itself. |
+| Output phones | Creation, options | Mobile app phones that receive the relay's notifications. At least one; never a relay's phone, its own included, so that two relays cannot forward to each other in a loop. |
 | Quiet condition | Creation, options | A template. While it renders true, notifications are made silent (see below). Empty (default): never. |
 
 The options apply to the next notification, without a reload.
@@ -29,7 +29,8 @@ URL (`/api/notify_relay/push/<entry id>`), and it carries a random push token. T
 the push URL current when the internal URL changes. The phone belongs to a local-only system
 user that is in no person, so it tracks no one and never uses Home Assistant Cloud.
 
-Removing a relay removes its phone and its user.
+Removing a relay removes its phone and its user. If only its phone is removed from the mobile
+app, the relay's next setup (reload or restart) registers it again, with the same user.
 
 ## Rules
 
@@ -49,7 +50,12 @@ Actions keep working: the output phone fires `mobile_app_notification_action` as
 
 - `notify.notify` and other calls that send to *all* phones of the mobile app also reach the
   relay, so its output phones receive such a notification twice. Send to chosen phones instead.
+- The relay accepts a notification before forwarding it, then sends it to each output phone on its
+  own: a slow or offline phone delays or loses only its own copy, and the relay logs that failure
+  with the phone's notify action. The sender is never told.
 - A removed output phone is skipped and logged. With no output phone left, the mobile app logs a
   delivery error for the relay.
+- A notification for an unknown or unloaded relay, or with a wrong push token, is refused (401)
+  and the relay logs why, never the token.
 - Home Assistant needs an internal URL it can reach itself (Settings > System > Network); until
   it has one, the relay retries its setup.

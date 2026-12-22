@@ -18,6 +18,7 @@ sequenceDiagram
     alt body is not JSON
         R-->>M: 400 Bad Request
     else unknown or unloaded relay, or wrong push_token
+        R->>R: _refuse(entry_id, reason)<br/>logs the reason, never the token
         R-->>M: 401 Unauthorized
     else push_token matches
         R->>R: async_relay(hass, entry, body)
@@ -29,17 +30,20 @@ sequenceDiagram
         break no output phone left
             R-->>M: 500 Internal Server Error
         end
-        loop each output phone
+        R-->>M: 201 Created
+        par a background task per output phone
+            R->>R: _async_forward(hass, entry, service, call)
             R->>M: notify.mobile_app_<phone>(message, title, data)
             M-)P: push notification
         end
-        R-->>M: 201 Created
     end
     Note over M: A 4xx or 5xx answer is only logged: the sender is never told.
 ```
 
-Forwards run one after another, within the 10 s the mobile app waits for the answer. A quiet
-condition that fails to render counts as false; a `HomeAssistantError` while forwarding also
-answers 500. A relay answers only once loaded: without an internal URL, its setup raises
-`ConfigEntryNotReady` and Home Assistant retries it. [Configuration](../configuration.md#rules)
-says what *silent* means on iOS and Android.
+The relay answers before forwarding: the mobile app gives up on it after 10 s and Home Assistant
+then cancels the request. Each output phone gets its own background task, so a slow or offline
+phone delays or loses only its own notification; the relay logs that failure with the phone's
+notify action. A quiet condition that fails to render counts as false. A relay answers only once
+loaded: without an internal URL, its setup raises `ConfigEntryNotReady` and Home Assistant
+retries it. [Configuration](../configuration.md#rules) says what *silent* means on iOS and
+Android.

@@ -74,18 +74,43 @@ async def test_edit_rules(hass: HomeAssistant, phone: str) -> None:
     assert entry.options == {CONF_TARGETS: [phone]}
 
 
-async def test_relay_cannot_target_itself(hass: HomeAssistant, phone: str) -> None:
-    """A relay forwarding to itself would loop."""
-    entry = await add_relay(hass, [phone])
-    relay_phone = next(
-        e for e in hass.config_entries.async_entries("mobile_app") if e.title == "Relay Phone"
+def relay_device(hass: HomeAssistant, name: str) -> str:
+    """Device id of a relay's phone."""
+    registration = next(
+        e for e in hass.config_entries.async_entries("mobile_app") if e.title == name
     )
-    [own] = dr.async_entries_for_config_entry(dr.async_get(hass), relay_phone.entry_id)
+    [device] = dr.async_entries_for_config_entry(dr.async_get(hass), registration.entry_id)
+    return device.id
+
+
+@pytest.mark.parametrize("target", ["Relay Phone", "Other Relay"])
+async def test_relay_cannot_target_a_relay(hass: HomeAssistant, phone: str, target: str) -> None:
+    """A relay forwarding to itself or to another relay could loop: only real phones."""
+    entry = await add_relay(hass, [phone])
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": "Other Relay", CONF_TARGETS: [phone]}
+    )
+    await hass.async_block_till_done()
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {CONF_TARGETS: [phone, own.id]}
+        result["flow_id"], {CONF_TARGETS: [phone, relay_device(hass, target)]}
     )
 
     assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {CONF_TARGETS: "self_target"}
+    assert result["errors"] == {CONF_TARGETS: "relay_target"}
+
+
+async def test_new_relay_cannot_target_a_relay(hass: HomeAssistant, phone: str) -> None:
+    """At creation too, another relay's phone is refused."""
+    await add_relay(hass, [phone])
+
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {"name": "Other Relay", CONF_TARGETS: [phone, relay_device(hass, "Relay Phone")]},
+    )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {CONF_TARGETS: "relay_target"}

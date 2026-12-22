@@ -37,20 +37,20 @@ def _rules_schema(defaults: dict[str, Any]) -> dict[Any, Any]:
     }
 
 
-def _rules_errors(
-    hass: HomeAssistant, user_input: dict[str, Any], own_webhook: str | None
-) -> dict[str, str]:
+def _rules_errors(hass: HomeAssistant, user_input: dict[str, Any]) -> dict[str, str]:
     """Errors of the output phones (the template selector validates the quiet condition)."""
     errors: dict[str, str] = {}
+    # A relay's phone, its own included, could send a notification round in a loop.
+    relays = {relay.data[CONF_WEBHOOK_ID] for relay in hass.config_entries.async_entries(DOMAIN)}
     if not user_input.get(CONF_TARGETS):
         errors[CONF_TARGETS] = "no_target"
-    elif own_webhook and any(
-        own_webhook == entry.data.get(CONF_WEBHOOK_ID)
+    elif any(
+        entry.data.get(CONF_WEBHOOK_ID) in relays
         for device_id in user_input[CONF_TARGETS]
         if (device := dr.async_get(hass).async_get(device_id))
         and (entry := hass.config_entries.async_get_entry(device.config_entry_id))
     ):
-        errors[CONF_TARGETS] = "self_target"
+        errors[CONF_TARGETS] = "relay_target"
     return errors
 
 
@@ -64,7 +64,7 @@ class NotifyRelayConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             name = user_input[CONF_NAME].strip()
-            errors = _rules_errors(self.hass, user_input, None)
+            errors = _rules_errors(self.hass, user_input)
             # Two phones with the same name would share one notify action.
             if not any(c.isalnum() for c in name) or any(
                 slugify(phone.data["device_name"]) == slugify(name)
@@ -109,7 +109,7 @@ class NotifyRelayOptionsFlow(OptionsFlow):
         """Ask for the new settings."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            errors = _rules_errors(self.hass, user_input, self.config_entry.data[CONF_WEBHOOK_ID])
+            errors = _rules_errors(self.hass, user_input)
             if not errors:
                 options = {CONF_TARGETS: user_input[CONF_TARGETS]}
                 if quiet := user_input.get(CONF_QUIET):

@@ -41,13 +41,23 @@ async def mobile_app(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -
     await hass.async_block_till_done()
 
 
-async def register_phone(hass: HomeAssistant, name: str, push_url: str = PHONE_PUSH_URL) -> str:
-    """Register a phone of the mobile app as the app does; return its device id."""
+async def register_phone(
+    hass: HomeAssistant, name: str, push_url: str | None = PHONE_PUSH_URL
+) -> str:
+    """Register a phone of the mobile app as the app does; return its device id.
+
+    Without a push URL, the phone has local push only (it must be connected to receive).
+    """
+    app_data: dict[str, Any] = {"push_token": f"token-{name}"}
+    if push_url is None:
+        app_data["push_websocket_channel"] = True
+    else:
+        app_data["push_url"] = push_url
     result = await hass.config_entries.flow.async_init(
         "mobile_app",
         context={"source": "registration"},
         data={
-            "app_data": {"push_token": f"token-{name}", "push_url": push_url},
+            "app_data": app_data,
             "app_id": "io.robbie.HomeAssistant",
             "app_name": "Home Assistant",
             "app_version": "2026.12",
