@@ -29,7 +29,8 @@ URL (`/api/notify_relay/push/<entry id>`), and it carries a random push token. T
 the push URL current when the internal URL changes. The phone belongs to a local-only system
 user that is in no person, so it tracks no one and never uses Home Assistant Cloud.
 
-Removing a relay removes its phone and its user.
+Removing a relay removes its phone and its user. If only its phone is removed from the mobile
+app, the relay's next setup (reload or restart) registers it again, with the same user.
 
 ## Rules
 
@@ -49,7 +50,12 @@ Actions keep working: the output phone fires `mobile_app_notification_action` as
 
 - `notify.notify` and other calls that send to *all* phones of the mobile app also reach the
   relay, so its output phones receive such a notification twice. Send to chosen phones instead.
+- The relay accepts a notification before forwarding it, then sends it to each output phone on its
+  own: a slow or offline phone delays or loses only its own copy, and the relay logs that failure
+  with the phone's notify action. The sender is never told.
 - A removed output phone is skipped and logged. With no output phone left, the mobile app logs a
   delivery error for the relay.
+- A notification for an unknown or unloaded relay, or with a wrong push token, is refused (401)
+  and the relay logs why, never the token.
 - Home Assistant needs an internal URL it can reach itself (Settings > System > Network); until
   it has one, the relay retries its setup.

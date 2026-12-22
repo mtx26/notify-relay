@@ -13,7 +13,7 @@ from typing import Any
 
 from aiohttp import web
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import (
     ConfigEntryNotReady,
     HomeAssistantError,
@@ -96,9 +96,15 @@ def _phone_entry(hass: HomeAssistant, entry: ConfigEntry) -> ConfigEntry | None:
 
 async def _async_register_phone(hass: HomeAssistant, entry: ConfigEntry, push_url: str) -> None:
     """Register the relay as a phone, as the mobile app's registration API does."""
-    # A system user, local only and in no person: the phone tracks no one, never uses the cloud.
-    user = await hass.auth.async_create_system_user(f"{APP_NAME}: {entry.title}", local_only=True)
-    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_USER_ID: user.id})
+    # A phone removed from the mobile app comes back with the relay's user: never a second one.
+    user_id = entry.data.get(CONF_USER_ID)
+    user = await hass.auth.async_get_user(user_id) if user_id else None
+    if user is None:
+        # A system user, local only and in no person: the phone tracks no one, never uses the cloud.
+        user = await hass.auth.async_create_system_user(
+            f"{APP_NAME}: {entry.title}", local_only=True
+        )
+        hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_USER_ID: user.id})
     version = (await async_get_integration(hass, DOMAIN)).version
     # Without a device id, the mobile app's registration step always creates the phone.
     await hass.config_entries.flow.async_init(
@@ -137,25 +143,29 @@ class RelayView(HomeAssistantView):
         except ValueError:
             return self.json_message("Invalid JSON", HTTPStatus.BAD_REQUEST)
         entry = hass.config_entries.async_get_entry(entry_id)
-        if (
-            entry is None
-            or entry.domain != DOMAIN
-            or entry.state is not ConfigEntryState.LOADED
-            or not isinstance(body, dict)
-            or not hmac.compare_digest(
-                str(body.get("push_token", "")).encode(), entry.data[CONF_PUSH_TOKEN].encode()
-            )
+        if entry is None or entry.domain != DOMAIN:
+            return self._refuse(entry_id, "unknown relay")
+        if entry.state is not ConfigEntryState.LOADED:
+            return self._refuse(entry_id, "relay not loaded")
+        if not isinstance(body, dict) or not hmac.compare_digest(
+            str(body.get("push_token", "")).encode(), entry.data[CONF_PUSH_TOKEN].encode()
         ):
-            return self.json_message("Unknown relay or push token", HTTPStatus.UNAUTHORIZED)
+            return self._refuse(entry_id, "wrong push token")
         try:
-            await async_relay(hass, entry, body)
+            async_relay(hass, entry, body)
         except HomeAssistantError as err:
             return self.json_message(str(err), HTTPStatus.INTERNAL_SERVER_ERROR)
         return self.json({}, HTTPStatus.CREATED)
 
+    def _refuse(self, entry_id: str, reason: str) -> web.Response:
+        """Answer 401, logged here: the mobile app logs only a generic delivery error."""
+        _LOGGER.warning("Notification refused (401) for relay %r: %s", entry_id, reason)
+        return self.json_message("Unknown relay or push token", HTTPStatus.UNAUTHORIZED)
 
-async def async_relay(hass: HomeAssistant, entry: ConfigEntry, body: dict[str, Any]) -> None:
-    """Apply the relay's rules to a notification, then send it to each output phone."""
+
+@callback
+def async_relay(hass: HomeAssistant, entry: ConfigEntry, body: dict[str, Any]) -> None:
+    """Apply the relay's rules to a notification, then start sending it to each output phone."""
     call: dict[str, Any] = {"message": body.get("message", "")}
     if "title" in body:
         call["title"] = body["title"]
@@ -167,8 +177,22 @@ async def async_relay(hass: HomeAssistant, entry: ConfigEntry, body: dict[str, A
     services = _output_services(hass, entry)
     if not services:
         raise HomeAssistantError(f"{entry.title} has no output phone")
+    # Each phone on its own, after the answer: the mobile app cancels the relay's request after
+    # 10 s, and a slow or offline phone must not hold back the others.
     for service in services:
+        hass.async_create_background_task(
+            _async_forward(hass, entry, service, call), f"{DOMAIN}: {entry.title} to {service}"
+        )
+
+
+async def _async_forward(
+    hass: HomeAssistant, entry: ConfigEntry, service: str, call: dict[str, Any]
+) -> None:
+    """Send a notification to one output phone; its failure is logged, as no one else is told."""
+    try:
         await hass.services.async_call("notify", service, call, blocking=True)
+    except HomeAssistantError as err:
+        _LOGGER.warning("%s: could not forward to %s: %s", entry.title, service, err)
 
 
 def _is_quiet(hass: HomeAssistant, entry: ConfigEntry) -> bool:

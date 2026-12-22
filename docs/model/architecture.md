@@ -46,5 +46,6 @@ the host.
 
 Three classes, each extending a Home Assistant one: `NotifyRelayConfigFlow` (`ConfigFlow`),
 `NotifyRelayOptionsFlow` (`OptionsFlow`) and `RelayView` (`HomeAssistantView`). The rules are
-plain functions of `__init__.py` (`async_relay`, `_is_quiet`, `_quieted`, `_output_services`).
+plain functions of `__init__.py` (`async_relay`, `_is_quiet`, `_quieted`, `_output_services`,
+`_async_forward`).
 One `RelayView` serves every relay: it finds the relay's entry from the URL at each request.
