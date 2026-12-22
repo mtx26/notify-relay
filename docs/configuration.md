@@ -7,7 +7,7 @@ Each relay is one entry of the integration: add the integration again for anothe
 | Setting | When | Meaning |
 |---|---|---|
 | Phone name | Creation only | The name of the relay's phone. Its notify action is `notify.mobile_app_<name>`, as for a real phone. It must differ from every other phone's name. |
-| Output phones | Creation, options | Mobile app phones that receive the relay's notifications. At least one; never the relay itself. |
+| Output phones | Creation, options | Mobile app phones that receive the relay's notifications. At least one; never a relay's phone, its own included, so that two relays cannot forward to each other in a loop. |
 | Quiet condition | Creation, options | A template. While it renders true, notifications are made silent (see below). Empty (default): never. |
 
 The options apply to the next notification, without a reload.

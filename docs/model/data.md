@@ -61,5 +61,5 @@ Both entries are in `.storage/core.config_entries`, the device in `.storage/core
 the user in `.storage/auth`. The config flow writes `push_token`, `webhook_id` (random) and the
 options; the first setup adds `user_id` and registers the phone through the mobile app's
 registration flow, which adds `device_id`. A setup that finds the phone removed registers it
-again with the same user. `targets` are devices of real phones, never the relay's own
-(`self_target`).
+again with the same user. `targets` are devices of real phones, never a relay's phone, its own
+included (`relay_target`).

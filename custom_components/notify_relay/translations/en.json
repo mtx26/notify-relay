@@ -19,7 +19,7 @@
     "error": {
       "name_exists": "A phone of the mobile app already has this name.",
       "no_target": "Choose at least one output phone.",
-      "self_target": "The relay cannot forward to itself."
+      "relay_target": "Choose real phones: a relay cannot forward to a relay, itself included."
     }
   },
   "options": {
@@ -38,7 +38,7 @@
     },
     "error": {
       "no_target": "Choose at least one output phone.",
-      "self_target": "The relay cannot forward to itself."
+      "relay_target": "Choose real phones: a relay cannot forward to a relay, itself included."
     }
   }
 }

@@ -19,7 +19,7 @@
     "error": {
       "name_exists": "Un téléphone de l'application mobile porte déjà ce nom.",
       "no_target": "Choisissez au moins un téléphone de sortie.",
-      "self_target": "Le relais ne peut pas se transmettre à lui-même."
+      "relay_target": "Choisissez de vrais téléphones : un relais ne peut pas transmettre à un relais, ni à lui-même."
     }
   },
   "options": {
@@ -38,7 +38,7 @@
     },
     "error": {
       "no_target": "Choisissez au moins un téléphone de sortie.",
-      "self_target": "Le relais ne peut pas se transmettre à lui-même."
+      "relay_target": "Choisissez de vrais téléphones : un relais ne peut pas transmettre à un relais, ni à lui-même."
     }
   }
 }
