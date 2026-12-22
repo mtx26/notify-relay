@@ -1,26 +1,23 @@
-# Architectural model
+# Architecture and structure
 
 ## Components
 
-Development view: the integration's modules and the parts of Home Assistant they use. The
-relay talks to the mobile app only through its public paths (registration flow, notify
-actions, push URL), so it needs no change in the mobile app.
+Which parts of Home Assistant the relay uses, and from which module. It reaches the mobile app
+only through its public paths (registration flow, notify actions, push URL).
 
 ```mermaid
 ---
-title: Modules of custom_components/notify_relay
+title: Modules of notify_relay and what they use
 ---
 flowchart LR
+    %% sync: calls custom_components.notify_relay
     subgraph pkg["custom#95;components/notify#95;relay"]
         subgraph init["#95;#95;init#95;#95;.py"]
-            setup["async_setup<br/>async_setup_entry<br/>async_remove_entry"]
-            view["RelayView"]
-            relay["async_relay<br/>(rules)"]
+            setup["async_setup()<br/>async_setup_entry()<br/>async_remove_entry()"]
+            view["RelayView.post()"]
+            relay["async_relay()"]
         end
-        subgraph cf["config#95;flow.py"]
-            flows["NotifyRelayConfigFlow<br/>NotifyRelayOptionsFlow"]
-        end
-        const["const.py"]
+        flows["config#95;flow.py<br/>NotifyRelayConfigFlow<br/>NotifyRelayOptionsFlow"]
     end
 
     subgraph ha["Home Assistant Core"]
@@ -31,52 +28,23 @@ flowchart LR
         template["template"]
     end
 
-    setup -- "register_view" --> http
-    setup -- "registration flow" --> mobile
+    setup -- "push URL view" --> http
+    setup -- "registers the phone" --> mobile
     setup -- "system user" --> auth
     view --> relay
     relay -- "quiet condition" --> template
     relay -- "output phones" --> devices
     relay -- "notify.mobile_app_*" --> mobile
     flows -- "choice of phones" --> devices
-    init --> const
-    cf --> const
 ```
 
-`strings.json` and `translations/` hold the flows' texts; `manifest.json` declares the `http`
-and `mobile_app` dependencies.
+Everything runs inside Home Assistant: the relay's push URL is on the internal URL
+(`get_url(allow_external=False, allow_cloud=False)`), so only the real phones' own pushes leave
+the host.
 
-## Deployment
+## Classes
 
-Physical view: everything runs inside one Home Assistant instance; only the real phones'
-notifications leave it, as they would without the relay.
-
-```mermaid
----
-title: Where a relayed notification travels
----
-flowchart LR
-    subgraph host["Home Assistant host"]
-        subgraph core["Home Assistant Core"]
-            mobile["mobile_app"]
-            server["HTTP server<br/>(internal URL)"]
-            relay["notify_relay"]
-            storage[(".storage/")]
-        end
-    end
-    push["Push service of the companion app<br/>(real phone's push URL)"]
-    subgraph phone["Real phone"]
-        app["Companion app"]
-    end
-
-    mobile -- "POST /api/notify_relay/push/&lt;entry id&gt;" --> server
-    server --> relay
-    relay -- "notify.mobile_app_&lt;phone&gt;" --> mobile
-    mobile -- "HTTPS push" --> push
-    push --> app
-    mobile -. "local push channel (WebSocket)" .-> app
-    relay --- storage
-```
-
-The relay's push URL is on Home Assistant's internal URL, never the external or cloud one
-(`get_url(allow_external=False, allow_cloud=False)`): the extra hop stays on the host.
+Three classes, each extending a Home Assistant one: `NotifyRelayConfigFlow` (`ConfigFlow`),
+`NotifyRelayOptionsFlow` (`OptionsFlow`) and `RelayView` (`HomeAssistantView`). The rules are
+plain functions of `__init__.py` (`async_relay`, `_is_quiet`, `_quieted`, `_output_services`).
+One `RelayView` serves every relay: it finds the relay's entry from the URL at each request.
