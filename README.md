@@ -42,6 +42,7 @@ notifications; your own rules (for example, silence at night) live in one place:
 ## Documentation
 
 - [Configuration and behaviour](docs/configuration.md)
+- [Software model](docs/model/)
 
 ## Support
 
