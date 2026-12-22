@@ -20,19 +20,8 @@ Example quiet condition, silent while an input boolean is on:
 
 ## How a notification goes through
 
-```mermaid
-sequenceDiagram
-    participant S as Sender (integration, automation)
-    participant M as Mobile app integration
-    participant R as Notify Relay
-    participant P as Output phones
-    S->>M: notify.mobile_app_<relay> (title, message, data)
-    M->>R: POST push URL (notification, push token)
-    R->>R: check the push token, apply the rules
-    R->>M: notify.mobile_app_<phone> for each output phone
-    M->>P: push notification
-    R-->>M: 201 Created
-```
+The [notification sequence](model/behaviour.md#how-a-notification-goes-through) shows each step,
+including the answers to the mobile app and the quiet condition.
 
 When a relay is created, it registers its phone with the mobile app integration, as the
 companion app does. The phone's push URL is the relay's own address on Home Assistant's internal
